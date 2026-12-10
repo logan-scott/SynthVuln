@@ -395,37 +395,50 @@ asset_port_mapping:
     - 445
     - 2049
 
-# Internet exposure probabilities by asset type (lower for government)
-internet_exposure_probabilities:
-  Desktop: 0.02
-  Laptop: 0.05
-  Workstation: 0.01
-  Server: 0.08
-  Webserver: 0.30
-  Storage server: 0.01
-  Virtualization server: 0.02
-  Virtual machine: 0.05
-  Database server: 0.02
-  Application server: 0.15
-  Mail server: 0.25
-  Firewall: 0.80
-  Router: 0.15
-  Switch: 0.02
-  DNS server: 0.20
-  DHCP server: 0.01
-  Identity server: 0.10
-  VPN server: 0.90
-  Mainframe: 0.01
-  Terminal server: 0.05
-  Print server: 0.02
-  File server: 0.03
+# Internet exposure probability by asset type, calibrated to measured data by
+# utils/calibrate_exposure.py (sources and method in its docstring): the
+# exposed set reproduces the role mix of Unit 42's 2024 attack-surface data and
+# Rapid7's scale of 88 exposed assets for a 5,000-asset enterprise; user devices
+# are not reachable through NAT (0) and VPN servers are exposed by design (1).
+# The same per-type values apply to every scenario.
+asset_internet_exposure_base:
+  Desktop: 0.0
+  Laptop: 0.0
+  Workstation: 0.0
+  Server: 0.0227
+  Webserver: 0.0329
+  Storage server: 0.0277
+  Virtualization server: 0.0227
+  Virtual machine: 0.0227
+  Database server: 0.0043
+  Application server: 0.0966
+  Mail server: 0.0966
+  Firewall: 0.0272
+  Router: 0.0272
+  Switch: 0.0272
+  DNS server: 0.0272
+  DHCP server: 0.0272
+  Identity server: 0.0966
+  VPN server: 1.0
+  Mainframe: 0.0227
+  Terminal server: 0.0227
+  Print server: 0.0277
+  File server: 0.0277
+  # types in asset_type_distribution but not in asset_types
+  Load balancer: 0.0272
+  Proxy server: 0.0272
+  Mobile device: 0.0
+  Container: 0.0329
+  Kubernetes cluster: 0.0272
+  Serverless: 0.0329
 
-# Location-based exposure multipliers
-location_exposure_multipliers:
-  Remote: 1.2
-  Internal: 0.1
-  Data center: 0.3
-  Classified: 0.05
+# Location multipliers: classified networks are air-gapped; no measurement
+# supports a different exposure for the other locations.
+location_exposure_multiplier:
+  Remote: 1.0
+  Internal: 1.0
+  Data center: 1.0
+  Classified: 0.0
 
 # Internal network configuration
 internal_network:
@@ -880,10 +893,6 @@ software_count_ranges:
     min: 1
     max: 4
 
-# Internet exposure configuration (limited exposure)
-internet_exposure:
-  probability: 0.08            # 8% of assets internet-exposed - security focus
-  
 # Network configuration (traditional government networks)
 internal_networks:
   corporate:

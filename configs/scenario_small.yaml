@@ -256,24 +256,30 @@ asset_port_mapping:
   - 80                      # Web interface
   - 443                     # HTTPS interface
 
-# Internet exposure probabilities
+# Internet exposure probability by asset type, calibrated to measured data by
+# utils/calibrate_exposure.py (sources and method in its docstring): the
+# exposed set reproduces the role mix of Unit 42's 2024 attack-surface data and
+# Rapid7's scale of 88 exposed assets for a 5,000-asset enterprise; user devices
+# are not reachable through NAT (0) and VPN servers are exposed by design (1).
+# The same per-type values apply to every scenario.
 asset_internet_exposure_base:
-  Desktop: 0.05
-  Laptop: 0.1
-  Mobile device: 0.8
-  Workstation: 0.05
-  Server: 0.2
-  Webserver: 0.6
-  Storage server: 0.1
-  Firewall: 0.3
-  Router: 0.2
+  Desktop: 0.0
+  Laptop: 0.0
+  Mobile device: 0.0
+  Workstation: 0.0
+  Server: 0.0227
+  Webserver: 0.0329
+  Storage server: 0.0277
+  Firewall: 0.0272
+  Router: 0.0272
 
-# Location exposure multipliers
+# Location multipliers: classified networks are air-gapped; no measurement
+# supports a different exposure for the other locations.
 location_exposure_multiplier:
-  Internal: 0.1
-  Remote: 1.5
-  Data center: 0.8
-  Cloud: 2.0
+  Remote: 1.0
+  Internal: 1.0
+  Data center: 1.0
+  Cloud: 1.0
 
 # Internal network configuration
 internal_networks:

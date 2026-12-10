@@ -429,39 +429,45 @@ asset_port_mapping:
     - 500
     - 4500
 
-# Internet exposure probabilities by asset type
-internet_exposure_probabilities:
-  Desktop: 0.05
-  Laptop: 0.10
-  Mobile device: 0.95
-  Workstation: 0.02
-  Server: 0.15
-  Webserver: 0.85
-  Storage server: 0.05
-  Virtualization server: 0.10
-  Virtual machine: 0.20
-  Container: 0.30
-  Kubernetes cluster: 0.25
-  Serverless: 0.90
-  Database server: 0.08
-  Application server: 0.40
-  Mail server: 0.70
-  Firewall: 0.95
-  Load balancer: 0.80
-  Router: 0.30
-  Switch: 0.05
-  Proxy server: 0.60
-  DNS server: 0.50
-  DHCP server: 0.02
-  Identity server: 0.30
-  VPN server: 0.95
+# Internet exposure probability by asset type, calibrated to measured data by
+# utils/calibrate_exposure.py (sources and method in its docstring): the
+# exposed set reproduces the role mix of Unit 42's 2024 attack-surface data and
+# Rapid7's scale of 88 exposed assets for a 5,000-asset enterprise; user devices
+# are not reachable through NAT (0) and VPN servers are exposed by design (1).
+# The same per-type values apply to every scenario.
+asset_internet_exposure_base:
+  Desktop: 0.0
+  Laptop: 0.0
+  Mobile device: 0.0
+  Workstation: 0.0
+  Server: 0.0227
+  Webserver: 0.0329
+  Storage server: 0.0277
+  Virtualization server: 0.0227
+  Virtual machine: 0.0227
+  Container: 0.0329
+  Kubernetes cluster: 0.0272
+  Serverless: 0.0329
+  Database server: 0.0043
+  Application server: 0.0966
+  Mail server: 0.0966
+  Firewall: 0.0272
+  Load balancer: 0.0272
+  Router: 0.0272
+  Switch: 0.0272
+  Proxy server: 0.0272
+  DNS server: 0.0272
+  DHCP server: 0.0272
+  Identity server: 0.0966
+  VPN server: 1.0
 
-# Location-based exposure multipliers
-location_exposure_multipliers:
-  Remote: 1.5
-  Internal: 0.3
-  Data center: 0.8
-  Cloud: 2.0
+# Location multipliers: classified networks are air-gapped; no measurement
+# supports a different exposure for the other locations.
+location_exposure_multiplier:
+  Remote: 1.0
+  Internal: 1.0
+  Data center: 1.0
+  Cloud: 1.0
 
 # Internal network configuration
 internal_network:
@@ -925,10 +931,6 @@ software_count_ranges:
     min: 2
     max: 8
 
-# Internet exposure configuration (higher exposure)
-internet_exposure:
-  probability: 0.25            # 25% of assets internet-exposed
-  
 # Network configuration (complex enterprise networks)
 internal_networks:
   corporate:
