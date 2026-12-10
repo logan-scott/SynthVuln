@@ -13,6 +13,9 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from utils.util import setup_logging, load_config
 from utils.cpe_mapper import build_cpe_mapping
 
+# Exposure probability for an asset type missing from the configured table.
+DEFAULT_EXPOSURE_PROBABILITY = 0.3
+
 class AssetGenerator:
     """
     A generator for creating synthetic asset inventory data.
@@ -72,8 +75,25 @@ class AssetGenerator:
         # Load mappings from config
         self.asset_location_mapping = self.config.get('asset_location_mapping', {})
         self.asset_port_mapping = self.config.get('asset_port_mapping', {})
-        self.asset_internet_exposure_base = self.config.get('asset_internet_exposure_base', {})
-        self.location_exposure_multiplier = self.config.get('location_exposure_multiplier', {})
+        # The scenario configs name these tables internet_exposure_probabilities
+        # and location_exposure_multipliers; read either spelling so that a
+        # scenario's tables are never silently replaced by the defaults below.
+        self.asset_internet_exposure_base = (
+            self.config.get('asset_internet_exposure_base')
+            or self.config.get('internet_exposure_probabilities')
+            or {}
+        )
+        self.location_exposure_multiplier = (
+            self.config.get('location_exposure_multiplier')
+            or self.config.get('location_exposure_multipliers')
+            or {}
+        )
+        if not self.asset_internet_exposure_base:
+            self.logger.warning(
+                "No internet exposure table in the configuration; every asset type "
+                f"uses the default probability {DEFAULT_EXPOSURE_PROBABILITY}"
+            )
+        self._warned_exposure_types = set()
         self.asset_type_distribution = self.config.get('asset_type_distribution', {})
         
         # Load operating system configuration
@@ -525,6 +545,30 @@ class AssetGenerator:
         
         return f"{major}.{minor}.{patch}"
 
+    def exposure_probability(self, asset_type: str, location: str) -> float:
+        """Probability that an asset of this type and location is internet-exposed.
+
+        The type's base probability times the location's multiplier, capped at 1.
+        A type missing from the table falls back to DEFAULT_EXPOSURE_PROBABILITY
+        (logged once per type).
+        """
+        if asset_type not in self.asset_internet_exposure_base:
+            if asset_type not in self._warned_exposure_types:
+                self._warned_exposure_types.add(asset_type)
+                self.logger.warning(
+                    f"No internet exposure probability for asset type '{asset_type}'; "
+                    f"using {DEFAULT_EXPOSURE_PROBABILITY}"
+                )
+        base_probability = self.asset_internet_exposure_base.get(
+            asset_type, DEFAULT_EXPOSURE_PROBABILITY
+        )
+        location_multiplier = self.location_exposure_multiplier.get(location, 1.0)
+        return min(base_probability * location_multiplier, 1.0)
+
+    def draw_internet_exposure(self, asset_type: str, location: str, rng=random) -> bool:
+        """Draw whether one asset is internet-exposed (one draw from ``rng``)."""
+        return rng.random() < self.exposure_probability(asset_type, location)
+
     def generate_single_asset(self) -> Dict[str, Any]:
         """
         Generate a single synthetic asset with realistic properties.
@@ -567,11 +611,8 @@ class AssetGenerator:
         # Select lifecycle stage
         lifecycle_stage = self.select_lifecycle_stage()
         
-        # Calculate internet exposure probability based on asset type and location
-        base_probability = self.asset_internet_exposure_base.get(asset_type, 0.3)
-        location_multiplier = self.location_exposure_multiplier.get(location, 1.0)
-        exposure_probability = min(base_probability * location_multiplier, 1.0)  # Cap at 100%
-        is_internet_exposed = random.random() < exposure_probability
+        # Draw internet exposure from the asset type and location
+        is_internet_exposed = self.draw_internet_exposure(asset_type, location)
         
         # Select ports from valid options (2-4 ports for most assets)
         num_ports = min(random.randint(2, 4), len(valid_ports))
