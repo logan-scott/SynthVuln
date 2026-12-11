@@ -135,6 +135,7 @@ class OsEntry:
     eol: date | None = None
     branch: str | None = None
     branch_depth: int = 0
+    released: date | None = None
 
     @property
     def product_key(self) -> str:
@@ -184,7 +185,7 @@ class Catalog:
             depth = int(s.get("branch_depth", (branch.count(".") + 1) if branch else 0))
             self.os[key] = OsEntry(key, s["family"], tuple(classes), _cpe_fields(s), s["mode"],
                                    s["platform"], float(s["weight"]), _date(s.get("eol")),
-                                   branch, depth)
+                                   branch, depth, _date(s.get("released")))
         self.products = {
             key: Product(key, _cpe_fields(s), s["mode"], int(s.get("branch_depth", 0)),
                          _date(s.get("eol")))
@@ -553,11 +554,17 @@ class InventoryModel:
                 "appliance": "appliance", "iphone_os": "mobile", "android": "mobile"}[os_entry.platform]
 
     def draw_patch_date(self, os_entry: OsEntry, rng) -> date:
+        """Snapshot minus a lag drawn from the platform's remediation curve, never
+        before the OS release: a lag longer than the release's age means the asset
+        has not been patched since release, with software of that time."""
         k, lam = self.catalog.lag[self.lag_class(os_entry)]
         u = 1.0 - rng.random()  # (0, 1]
         lag_days = lam * (-math.log(u)) ** (1.0 / k)
         lag_days = min(lag_days, 365.25 * 30)
-        return self.snapshot - timedelta(days=int(round(lag_days)))
+        patched = self.snapshot - timedelta(days=int(round(lag_days)))
+        if os_entry.released is not None and patched < os_entry.released:
+            patched = os_entry.released
+        return patched
 
     def _installed(self, key: str, fields: dict, mode: str, depth: int, fixed_branch: str | None,
                    eol: date | None, patched: date, rng, is_os: bool, platform: str) -> Installed:

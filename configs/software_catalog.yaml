@@ -29,6 +29,10 @@
 #           https://w3techs.com/technologies/details/os-linux
 #   [W3-WS] W3Techs, web servers, December 2026 (Nginx 29.3%, Apache 19.9%).
 #           https://w3techs.com/technologies/overview/web_server
+#   [EOLD]  endoflife.date, release dates (the releaseDate of each cycle),
+#           retrieved 11 December 2026: https://endoflife.date/api/<product>.json
+#           for windows, windows-server, ubuntu, debian, rhel, centos, sles,
+#           macos, ios, android, esxi, ibm-aix and solaris.
 
 # ---------------------------------------------------------------------------
 # Patch lag: how far behind its updates each asset is at the snapshot.
@@ -52,59 +56,61 @@ patch_lag:
 # the newest fixed version released by the asset's last-patch date) or edition
 # (NVD names the edition only; the asset carries every CVE for its edition
 # published after its last-patch date). eol: end of vendor support; no patches
-# after it.
+# after it. released: first public release [EOLD]; an asset cannot be patched
+# through an earlier date, so a lag longer than the release's age leaves the
+# asset unpatched since release.
 # ---------------------------------------------------------------------------
 operating_systems:
   # Windows clients [SC-WIN]: Win11 85.95, Win10 13.56, Win7 0.29, XP 0.09,
   # Win8.1 0.09 (Vista 0.02 left out). Win11 split evenly between the two
   # releases in general support at the snapshot (assumption).
-  win11_25h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_11_25h2", target_hw: x64, mode: range, platform: windows, weight: 42.975}
-  win11_24h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_11_24h2", target_hw: x64, mode: range, platform: windows, weight: 42.975}
-  win10_22h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_10_22h2", target_hw: x64, mode: range, platform: windows, weight: 13.56}
-  win7_sp1:    {family: Windows, class: client, cpe: "o:microsoft:windows_7", version: "-", update: sp1, target_hw: x64, mode: edition, platform: windows, eol: 2020-01-14, weight: 0.29}
-  win81:       {family: Windows, class: client, cpe: "o:microsoft:windows_8.1", version: "-", target_hw: x64, mode: edition, platform: windows, eol: 2023-01-10, weight: 0.09}
-  winxp_sp3:   {family: Windows, class: client, cpe: "o:microsoft:windows_xp", version: "-", update: sp3, mode: edition, platform: windows, eol: 2014-04-08, weight: 0.09}
+  win11_25h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_11_25h2", target_hw: x64, mode: range, platform: windows, released: 2025-09-30, weight: 42.975}
+  win11_24h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_11_24h2", target_hw: x64, mode: range, platform: windows, released: 2024-10-01, weight: 42.975}
+  win10_22h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_10_22h2", target_hw: x64, mode: range, platform: windows, released: 2022-10-18, weight: 13.56}
+  win7_sp1:    {family: Windows, class: client, cpe: "o:microsoft:windows_7", version: "-", update: sp1, target_hw: x64, mode: edition, platform: windows, eol: 2020-01-14, released: 2011-02-22, weight: 0.29}
+  win81:       {family: Windows, class: client, cpe: "o:microsoft:windows_8.1", version: "-", target_hw: x64, mode: edition, platform: windows, eol: 2023-01-10, released: 2013-11-13, weight: 0.09}
+  winxp_sp3:   {family: Windows, class: client, cpe: "o:microsoft:windows_xp", version: "-", update: sp3, mode: edition, platform: windows, eol: 2014-04-08, released: 2008-04-21, weight: 0.09}
   # Windows servers [LS]: Server 2016 20.3%; unsupported 6.72%, split evenly
   # between 2012 R2 (ESU ended 2026-10-13) and 2008 R2 (assumption); the rest
   # split evenly across 2019, 2022 and 2025 (assumption).
-  ws2025:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2025", target_hw: x64, mode: range, platform: windows, weight: 24.327}
-  ws2022:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2022", target_hw: x64, mode: range, platform: windows, weight: 24.327}
-  ws2019:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2019", target_hw: x64, mode: range, platform: windows, weight: 24.326}
-  ws2016:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2016", target_hw: x64, mode: range, platform: windows, eol: 2027-01-12, weight: 20.3}
-  ws2012r2:    {family: Windows, class: server, cpe: "o:microsoft:windows_server_2012", version: r2, target_hw: x64, mode: edition, platform: windows, eol: 2026-10-13, weight: 3.36}
-  ws2008r2:    {family: Windows, class: server, cpe: "o:microsoft:windows_server_2008", version: r2, update: sp1, target_hw: x64, mode: edition, platform: windows, eol: 2023-01-10, weight: 3.36}
+  ws2025:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2025", target_hw: x64, mode: range, platform: windows, released: 2024-11-01, weight: 24.327}
+  ws2022:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2022", target_hw: x64, mode: range, platform: windows, released: 2021-08-18, weight: 24.327}
+  ws2019:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2019", target_hw: x64, mode: range, platform: windows, released: 2018-11-13, weight: 24.326}
+  ws2016:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2016", target_hw: x64, mode: range, platform: windows, eol: 2027-01-12, released: 2016-10-15, weight: 20.3}
+  ws2012r2:    {family: Windows, class: server, cpe: "o:microsoft:windows_server_2012", version: r2, target_hw: x64, mode: edition, platform: windows, eol: 2026-10-13, released: 2013-11-25, weight: 3.36}
+  ws2008r2:    {family: Windows, class: server, cpe: "o:microsoft:windows_server_2008", version: r2, update: sp1, target_hw: x64, mode: edition, platform: windows, eol: 2023-01-10, released: 2011-02-22, weight: 3.36}
   # Linux [W3-OS], servers and clients alike. Releases within a distribution
   # weighted evenly (assumption). AlmaLinux and Rocky carry RHEL's packages and
   # are matched as RHEL 9; CentOS 7 as RHEL 7.
-  ubuntu2404:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "24.04", sw_edition: lts, mode: edition, platform: linux, weight: 5.067}
-  ubuntu2204:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "22.04", sw_edition: lts, mode: edition, platform: linux, weight: 5.067}
-  ubuntu2004:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "20.04", sw_edition: lts, mode: edition, platform: linux, weight: 5.066}
-  debian13:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "13.0", mode: edition, platform: linux, weight: 1.667}
-  debian12:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "12.0", mode: edition, platform: linux, weight: 1.667}
-  debian11:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "11.0", mode: edition, platform: linux, eol: 2026-08-31, weight: 1.666}
-  centos7:     {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "7.0", mode: edition, platform: linux, eol: 2024-06-30, weight: 0.9}
-  rhel9:       {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "9.0", mode: edition, platform: linux, weight: 0.4}
-  rhel8:       {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "8.0", mode: edition, platform: linux, weight: 0.2}
-  sles15:      {family: Linux, class: [server, client], cpe: "o:suse:linux_enterprise_server", version: "15", mode: edition, platform: linux, weight: 0.05}
+  ubuntu2404:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "24.04", sw_edition: lts, mode: edition, platform: linux, released: 2024-04-25, weight: 5.067}
+  ubuntu2204:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "22.04", sw_edition: lts, mode: edition, platform: linux, released: 2022-04-21, weight: 5.067}
+  ubuntu2004:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "20.04", sw_edition: lts, mode: edition, platform: linux, released: 2020-04-23, weight: 5.066}
+  debian13:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "13.0", mode: edition, platform: linux, released: 2025-08-09, weight: 1.667}
+  debian12:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "12.0", mode: edition, platform: linux, released: 2023-06-10, weight: 1.667}
+  debian11:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "11.0", mode: edition, platform: linux, eol: 2026-08-31, released: 2021-08-14, weight: 1.666}
+  centos7:     {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "7.0", mode: edition, platform: linux, eol: 2024-06-30, released: 2014-07-07, weight: 0.9}
+  rhel9:       {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "9.0", mode: edition, platform: linux, released: 2022-05-18, weight: 0.4}
+  rhel8:       {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "8.0", mode: edition, platform: linux, released: 2019-05-07, weight: 0.2}
+  sles15:      {family: Linux, class: [server, client], cpe: "o:suse:linux_enterprise_server", version: "15", mode: edition, platform: linux, released: 2018-07-16, weight: 0.05}
   # macOS clients: releases in support at the snapshot, weighted evenly (assumption).
-  macos26:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "26", mode: range, platform: macos, weight: 1}
-  macos15:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "15", mode: range, platform: macos, weight: 1}
-  macos14:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "14", mode: range, platform: macos, weight: 1}
+  macos26:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "26", mode: range, platform: macos, released: 2025-09-15, weight: 1}
+  macos15:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "15", mode: range, platform: macos, released: 2024-09-16, weight: 1}
+  macos14:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "14", mode: range, platform: macos, released: 2023-09-26, weight: 1}
   # Unix servers (assumption: evenly weighted).
-  aix73:       {family: Unix, class: server, cpe: "o:ibm:aix", branch: "7.3", mode: range, platform: unix, weight: 1}
-  aix72:       {family: Unix, class: server, cpe: "o:ibm:aix", branch: "7.2", mode: range, platform: unix, weight: 1}
-  solaris114:  {family: Unix, class: server, cpe: "o:oracle:solaris", version: "11.4", mode: edition, platform: unix, weight: 1}
+  aix73:       {family: Unix, class: server, cpe: "o:ibm:aix", branch: "7.3", mode: range, platform: unix, released: 2021-12-31, weight: 1}
+  aix72:       {family: Unix, class: server, cpe: "o:ibm:aix", branch: "7.2", mode: range, platform: unix, released: 2015-12-31, weight: 1}
+  solaris114:  {family: Unix, class: server, cpe: "o:oracle:solaris", version: "11.4", mode: edition, platform: unix, released: 2018-08-28, weight: 1}
   # Hypervisors (VMware ESXi; releases evenly weighted, assumption).
-  esxi80:      {family: Virtualization, class: hypervisor, cpe: "o:vmware:esxi", version: "8.0", mode: edition, platform: appliance, weight: 1}
-  esxi70:      {family: Virtualization, class: hypervisor, cpe: "o:vmware:esxi", version: "7.0", mode: edition, platform: appliance, eol: 2025-10-02, weight: 1}
+  esxi80:      {family: Virtualization, class: hypervisor, cpe: "o:vmware:esxi", version: "8.0", mode: edition, platform: appliance, released: 2022-10-11, weight: 1}
+  esxi70:      {family: Virtualization, class: hypervisor, cpe: "o:vmware:esxi", version: "7.0", mode: edition, platform: appliance, eol: 2025-10-02, released: 2020-04-02, weight: 1}
   # Mainframe.
   zos:         {family: Legacy, class: mainframe, cpe: "o:ibm:z\\/os", version: "*", mode: edition, platform: unix, weight: 1}
   # Mobile (iOS and Android evenly weighted, assumption).
-  ios26:       {family: Mobile, class: mobile, cpe: "o:apple:iphone_os", branch: "26", mode: range, platform: iphone_os, weight: 1}
-  ios18:       {family: Mobile, class: mobile, cpe: "o:apple:iphone_os", branch: "18", mode: range, platform: iphone_os, weight: 1}
-  android16:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "16.0", mode: edition, platform: android, weight: 0.667}
-  android15:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "15.0", mode: edition, platform: android, weight: 0.667}
-  android14:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "14.0", mode: edition, platform: android, weight: 0.666}
+  ios26:       {family: Mobile, class: mobile, cpe: "o:apple:iphone_os", branch: "26", mode: range, platform: iphone_os, released: 2025-09-15, weight: 1}
+  ios18:       {family: Mobile, class: mobile, cpe: "o:apple:iphone_os", branch: "18", mode: range, platform: iphone_os, released: 2024-09-16, weight: 1}
+  android16:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "16.0", mode: edition, platform: android, released: 2025-06-10, weight: 0.667}
+  android15:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "15.0", mode: edition, platform: android, released: 2024-09-03, weight: 0.667}
+  android14:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "14.0", mode: edition, platform: android, released: 2023-10-04, weight: 0.666}
   # Network appliances. Which vendor a role uses is set per role below; no
   # published measurement gives installed-base shares, so vendors are weighted
   # evenly (assumption). Release branches are drawn from those NVD shows active

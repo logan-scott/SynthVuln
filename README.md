@@ -184,10 +184,12 @@ measured data rather than random draws:
 - **Patch level.** Each asset is patched through one date: the snapshot date
   minus a lag drawn from the remediation curve Cyentia and Kenna measured for
   its platform (Prioritization to Prediction, Vol. 5: half-lives of 36 days on
-  Windows, 70 on macOS, 254 on Linux/Unix and 369 on appliances). Where NVD
-  gives version ranges, the installed version is the newest fix released by
-  that date; where NVD names only an edition, the asset carries every CVE for
-  the edition published after that date. Patches stop at end of support.
+  Windows, 70 on macOS, 254 on Linux/Unix and 369 on appliances), never before
+  its operating system's release (dates from endoflife.date): an asset whose
+  lag exceeds its release's age is unpatched since release. Where NVD gives
+  version ranges, the installed version is the newest fix released by that
+  date; where NVD names only an edition, the asset carries every CVE for the
+  edition published after that date. Patches stop at end of support.
 - **Findings.** Every CVE whose NVD configuration the asset satisfies,
   including platform conditions such as "running on Windows", published before
   the snapshot date. The scanner misses each with the scenario's detection

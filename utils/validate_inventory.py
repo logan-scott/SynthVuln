@@ -3,7 +3,8 @@
 
 Reports, as Markdown:
   * operating systems by asset type, and any server type on a client OS or the
-    reverse (should be none);
+    reverse (should be none), and any asset patched through a date before its OS
+    was released (should be none);
   * findings per asset by platform next to the medians Cyentia and Kenna
     measured (Prioritization to Prediction Vol. 5, Figure 23: Microsoft 119.1,
     Mac 31.7, Linux/Unix 7.5, appliances 3.6 open vulnerabilities per asset in
@@ -120,6 +121,9 @@ def main() -> int:
              or (a["type"] in CLIENT_TYPES and "server" in model.catalog.os[a["os_catalog_id"]].classes
                  and "client" not in model.catalog.os[a["os_catalog_id"]].classes)]
     lines += ["", f"Assets whose OS class contradicts their role: {len(wrong)}.", ""]
+    early = [a for a in assets if model.catalog.os[a["os_catalog_id"]].released is not None
+             and date.fromisoformat(a["os_patched_through"]) < model.catalog.os[a["os_catalog_id"]].released]
+    lines += [f"Assets patched through a date before their OS was released: {len(early)}.", ""]
 
     lines += ["## Findings per asset against measured data", "",
               "| Platform | Assets | Median findings | Mean | P2P5 median | With a KEV CVE | P2P5 with a high-risk vuln |",
