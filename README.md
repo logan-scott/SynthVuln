@@ -220,7 +220,7 @@ python utils/validate_inventory.py --config configs/scenario_government.yaml \
 
 Findings are complete, so they are numerous: a Windows host carries every
 CVE published since its last patch, and NVD lists about 1,000 Windows CVEs a
-month in late 2026. A 500-asset inventory has 650,000 to 770,000 findings,
+month in late 2026. A 500-asset inventory has 650,000 to 740,000 findings,
 written as gzipped JSON lines. The committed `data/outputs` archive holds the
 datasets made before this mode existed.
 
