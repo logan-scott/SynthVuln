@@ -202,10 +202,17 @@ measured data rather than random draws:
 
 The NVD data is a slice of the yearly CVE feeds, cut to the CVEs that name a
 catalog product, committed as `data/inputs/nvd_slice.jsonl.gz` with the
-feeds' SHA-256 values in its first line. To rebuild it from fresh feeds:
+feeds' SHA-256 values in its first line. Since April 2026 NVD no longer adds
+product configurations to every CVE, so a CVE it gives none takes them from
+the CVE List (github.com/CVEProject/cvelistV5): the products and versions its
+assigner marked affected, mapped to catalog products by the names in the
+catalog's `cna_products` table (`src/cna_fill.py`). The CVE List release and
+its SHA-256 are recorded in the slice's first line too. To rebuild it from
+fresh feeds and a CVE List release:
 
 ```bash
-python utils/build_nvd_slice.py --feeds data/inputs/nvd_feeds --out data/inputs/nvd_slice.jsonl.gz
+python utils/build_nvd_slice.py --feeds data/inputs/nvd_feeds \
+    --cvelist data/inputs/cvelist/2026-12-11_all_CVEs_at_midnight.zip.zip --out data/inputs/nvd_slice.jsonl.gz
 ```
 
 An inventory is a function of the config, the seed and the committed inputs;
@@ -238,6 +245,7 @@ SynthVuln/
 ├── src/
 │   ├── asset_generator.py   # Asset generation logic
 │   ├── findings_generator.py # Findings generation logic
+│   ├── cna_fill.py          # CVE List affected products as NVD-style configurations
 │   ├── inventory_model.py   # Realistic OS, software, patch level and CVE matching
 │   └── scenario_builder.py  # Complete findings for realistic inventories
 ├── configs/
@@ -253,7 +261,7 @@ SynthVuln/
 │   └── nvd.py              # NVD database integration
 ├── utils/
 │   ├── util.py             # Utility functions
-│   ├── build_nvd_slice.py  # Cut the NVD feeds to the catalog's CVEs
+│   ├── build_nvd_slice.py  # Cut the NVD feeds (and the CVE List) to the catalog's CVEs
 │   ├── build_scenarios.py  # Build one realistic inventory
 │   └── validate_inventory.py # Check an inventory against measured data
 └── data/

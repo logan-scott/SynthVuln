@@ -314,3 +314,83 @@ zones:
   enclave_locations: [Classified]
   dmz_types: [Webserver, Application server, DNS server, Proxy server, Load balancer,
               Server, Virtual machine, Container, Kubernetes cluster, Serverless]
+
+# ---------------------------------------------------------------------------
+# CVE List product names. NVD has no configurations for many CVEs (since
+# April 2026 it no longer enriches every CVE). Where it has none, the NVD slice
+# reads the affected products the CVE's assigner wrote in the CVE List
+# (cvelistV5) and maps them to catalog products by these names (lower case;
+# product is a full-match regular expression). A product with `edition` takes
+# that edition, and the asset's patch date decides (from_major: the CVE
+# List's major version + ".0"; from_version: its version); the others take
+# the CVE List's version ranges, or any version where `wildcard` is set.
+# Kernel packages are skipped, as Linux kernel CVEs are left out.
+# ---------------------------------------------------------------------------
+cna_products:
+  - {vendor: microsoft, product: 'windows 11 version 24h2', cpe: 'o:microsoft:windows_11_24h2'}
+  - {vendor: microsoft, product: 'windows 11 version 25h2', cpe: 'o:microsoft:windows_11_25h2'}
+  - {vendor: microsoft, product: 'windows 10 version 22h2', cpe: 'o:microsoft:windows_10_22h2'}
+  - {vendor: microsoft, product: 'windows server 2025( \(server core installation\))?', cpe: 'o:microsoft:windows_server_2025'}
+  - {vendor: microsoft, product: 'windows server 2022( \(server core installation\))?', cpe: 'o:microsoft:windows_server_2022'}
+  - {vendor: microsoft, product: 'windows server 2019( \(server core installation\))?', cpe: 'o:microsoft:windows_server_2019'}
+  - {vendor: microsoft, product: 'windows server 2016( \(server core installation\))?', cpe: 'o:microsoft:windows_server_2016'}
+  - {vendor: microsoft, product: 'windows server 2012 r2( \(server core installation\))?', cpe: 'o:microsoft:windows_server_2012', edition: {version: r2}}
+  - {vendor: microsoft, product: 'windows server 2008 r2 for x64-based systems service pack 1( \(server core installation\))?', cpe: 'o:microsoft:windows_server_2008', edition: {version: r2, update: sp1}}
+  - {vendor: microsoft, product: 'microsoft 365 apps for enterprise', cpe: 'a:microsoft:365_apps', edition: {version: '-', sw_edition: enterprise}}
+  - {vendor: microsoft, product: 'microsoft office ltsc 2024', cpe: 'a:microsoft:office_2024', edition: {version: '-', sw_edition: ltsc}}
+  - {vendor: microsoft, product: 'microsoft office ltsc 2021', cpe: 'a:microsoft:office_2021', edition: {version: '-', sw_edition: ltsc}}
+  - {vendor: microsoft, product: 'microsoft sql server 2022 .*', cpe: 'a:microsoft:sql_server_2022'}
+  - {vendor: microsoft, product: 'microsoft sql server 2019 .*', cpe: 'a:microsoft:sql_server_2019'}
+  - {vendor: microsoft, product: 'microsoft exchange server subscription edition rtm', cpe: 'a:microsoft:exchange_server_subscription_edition'}
+  - {vendor: microsoft, product: 'microsoft exchange server 2019 cumulative update \d+', cpe: 'a:microsoft:exchange_server', edition: {version: '2019'}}
+  - {vendor: microsoft, product: 'microsoft edge \(chromium-based\)', cpe: 'a:microsoft:edge_chromium'}
+  - {vendor: mozilla, product: firefox, cpe: 'a:mozilla:firefox'}
+  - {vendor: google, product: chrome, cpe: 'a:google:chrome'}
+  - {vendor: google, product: android, cpe: 'o:google:android', edition: {version: from_major}}
+  - {vendor: apple, product: 'macos( \w+)?', cpe: 'o:apple:macos'}
+  - {vendor: apple, product: 'ios and ipados|ios', cpe: 'o:apple:iphone_os'}
+  - {vendor: juniper networks, product: 'junos os', cpe: 'o:juniper:junos'}
+  - {vendor: arista networks, product: eos, cpe: 'o:arista:eos'}
+  - {vendor: sonicwall, product: sonicos, cpe: 'o:sonicwall:sonicos'}
+  - {vendor: fortinet, product: fortios, cpe: 'o:fortinet:fortios'}
+  - {vendor: palo alto networks, product: pan-os, cpe: 'o:paloaltonetworks:pan-os'}
+  - {vendor: cisco, product: 'cisco (secure firewall )?adaptive security appliance \(asa\) software', cpe: 'a:cisco:adaptive_security_appliance_software'}
+  - {vendor: cisco, product: 'cisco ios xe software', cpe: 'o:cisco:ios_xe'}
+  - {vendor: ivanti, product: 'connect secure', cpe: 'a:ivanti:connect_secure'}
+  - {vendor: citrix, product: 'netscaler adc', cpe: 'a:citrix:netscaler_application_delivery_controller'}
+  - {vendor: citrix, product: 'netscaler gateway', cpe: 'a:citrix:netscaler_gateway'}
+  - {vendor: netgate, product: 'pfsense( ce| plus)?', cpe: 'a:netgate:pfsense'}
+  - {vendor: f5, product: big-ip, cpe: 'a:f5:big-ip_local_traffic_manager'}
+  - {vendor: f5, product: 'nginx (open source|plus)', cpe: 'a:f5:nginx'}
+  - {vendor: apache software foundation, product: 'apache tomcat', cpe: 'a:apache:tomcat'}
+  - {vendor: apache software foundation, product: 'apache http server', cpe: 'a:apache:http_server'}
+  - {vendor: red hat, product: 'red hat enterprise linux 9', cpe: 'o:redhat:enterprise_linux', edition: {version: '9.0'}}
+  - {vendor: red hat, product: 'red hat enterprise linux 8', cpe: 'o:redhat:enterprise_linux', edition: {version: '8.0'}}
+  - {vendor: red hat, product: 'red hat enterprise linux 7', cpe: 'o:redhat:enterprise_linux', edition: {version: '7.0'}}
+  - {vendor: red hat, product: 'red hat build of keycloak( [\d.]+)?', cpe: 'a:redhat:keycloak', wildcard: true}
+  - {vendor: red hat, product: 'red hat jboss enterprise application platform( [78](\.\d+)?)?( .*)?', cpe: 'a:redhat:jboss_enterprise_application_platform', edition: {version: '*'}}
+  - {vendor: canonical, product: 'ubuntu 24\.04 lts', cpe: 'o:canonical:ubuntu_linux', edition: {version: '24.04', sw_edition: lts}}
+  - {vendor: canonical, product: 'ubuntu 22\.04 lts', cpe: 'o:canonical:ubuntu_linux', edition: {version: '22.04', sw_edition: lts}}
+  - {vendor: canonical, product: 'ubuntu 20\.04 lts', cpe: 'o:canonical:ubuntu_linux', edition: {version: '20.04', sw_edition: lts}}
+  - {vendor: suse, product: 'suse linux enterprise server 15 sp\d+(-ltss)?', cpe: 'o:suse:linux_enterprise_server', edition: {version: '15'}}
+  - {vendor: ibm, product: aix, cpe: 'o:ibm:aix'}
+  - {vendor: ibm, product: 'websphere application server', cpe: 'a:ibm:websphere_application_server'}
+  - {vendor: oracle corporation, product: 'oracle database server', cpe: 'a:oracle:database_server'}
+  - {vendor: oracle corporation, product: 'oracle weblogic server', cpe: 'a:oracle:weblogic_server'}
+  - {vendor: oracle corporation, product: 'mysql server', cpe: 'a:oracle:mysql'}
+  - {vendor: vmware, product: esxi, cpe: 'o:vmware:esxi', edition: {version: from_version}}
+  - {vendor: mongodb, product: 'mongodb server', cpe: 'a:mongodb:mongodb'}
+  - {vendor: isc, product: 'bind 9', cpe: 'a:isc:bind'}
+  - {vendor: adobe, product: 'acrobat reader', cpe: 'a:adobe:acrobat_reader_dc'}
+  - {vendor: openssl, product: openssl, cpe: 'a:openssl:openssl'}
+  - {vendor: samba, product: samba, cpe: 'a:samba:samba'}
+  - {vendor: squid-cache, product: squid, cpe: 'a:squid-cache:squid'}
+  - {vendor: haproxy, product: haproxy, cpe: 'a:haproxy:haproxy'}
+  - {vendor: mariadb, product: 'mariadb( server)?', cpe: 'a:mariadb:mariadb'}
+  - {vendor: 'n/a', product: postgresql, cpe: 'a:postgresql:postgresql'}
+  - {vendor: openldap foundation, product: openldap, cpe: 'a:openldap:openldap'}
+  - {vendor: cups, product: cups, cpe: 'a:openprinting:cups'}
+  - {vendor: 7-zip, product: 7-zip, cpe: 'a:7-zip:7-zip'}
+  - {vendor: exim, product: exim, cpe: 'a:exim:exim'}
+  - {vendor: openbsd, product: openssh, cpe: 'a:openbsd:openssh'}
+  - {vendor: 'zoom communications(, inc)?', product: 'zoom workplace', cpe: 'a:zoom:workplace_desktop'}
