@@ -947,3 +947,17 @@ internal_networks:
       - "10.100.0.0/16"        # Cloud VPC ranges
       - "10.200.0.0/16"
       - "10.300.0.0/16"
+# Realistic inventories (src/inventory_model.py, configs/software_catalog.yaml):
+# role-correct operating systems and software named by their NVD CPEs, each
+# asset patched through a date drawn from the remediation curve measured for
+# its platform, network zones, and findings that are every CVE whose NVD
+# configuration the asset's software satisfies at that patch level, published
+# before snapshot_date. OS families a role cannot run (Windows on a VPN gateway,
+# say) are dropped from os_distribution_by_asset and the rest renormalized.
+# Build with utils/build_scenarios.py.
+realistic_inventory:
+  enabled: true
+  catalog: configs/software_catalog.yaml
+  nvd_slice: data/inputs/nvd_slice.jsonl.gz
+  snapshot_date: 2026-11-10
+  organization: enterprise

@@ -12,6 +12,8 @@ import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from utils.util import setup_logging, load_config
 from utils.cpe_mapper import build_cpe_mapping
+from datetime import date
+from src.inventory_model import load_model
 
 # Exposure probability for an asset type missing from the configured table.
 DEFAULT_EXPOSURE_PROBABILITY = 0.3
@@ -37,14 +39,17 @@ class AssetGenerator:
         default_paths (Dict[str, str]): Default file paths from configuration
     """
     
-    def __init__(self, config_file: str = "configs/generator_config.yaml"):
+    def __init__(self, config_file: str = "configs/generator_config.yaml", seed=None):
         """
         Initialize the AssetGenerator with configuration and logging.
         
         Args:
             config_file (str): Path to the YAML configuration file
+            seed: Random seed overriding the config's random_seed (e.g. to draw
+                several inventories from one scenario)
         """
         self.config_file = config_file
+        self.seed_override = seed
         self.logger = setup_logging('asset_generator.log', __name__)
         self.config = load_config(config_file, self.logger)
         self._initialize_settings()
@@ -58,7 +63,8 @@ class AssetGenerator:
         and distribution weights.
         """
         # Set random seed for reproducible output if specified
-        random_seed = self.config.get('random_seed')
+        random_seed = self.seed_override if self.seed_override is not None else self.config.get('random_seed')
+        self.random_seed = random_seed
         if random_seed is not None:
             random.seed(random_seed)
             self.logger.info(f"Random seed set to {random_seed} for reproducible output")
@@ -137,6 +143,23 @@ class AssetGenerator:
         self.logger.info(f"Performance settings: default_count={self.default_asset_count}, batch_size={self.max_asset_batch_size}, progress_interval={self.progress_interval}")
         if self.cpe_mapping:
             self.logger.info(f"CPE mapping loaded with {len(self.cpe_mapping.get('cpe_index', {}))} CPEs")
+
+        # Realistic inventories (configs/software_catalog.yaml): role-correct
+        # operating systems and software, patch levels from measured remediation
+        # curves, and network zones. See src/inventory_model.py.
+        self.realistic = self.config.get('realistic_inventory') or {}
+        self.inventory_model = None
+        if self.realistic.get('enabled'):
+            root = os.path.join(os.path.dirname(__file__), '..')
+            self.inventory_model = load_model(
+                os.path.join(root, self.realistic['catalog']),
+                os.path.join(root, self.realistic['nvd_slice']),
+                date.fromisoformat(str(self.realistic['snapshot_date'])),
+            )
+            self.logger.info(
+                f"Realistic inventory: catalog {self.realistic['catalog']}, "
+                f"NVD slice {self.realistic['nvd_slice']}, snapshot {self.realistic['snapshot_date']}"
+            )
 
     def _load_cpe_mapping(self):
         """Load CPE mapping configuration if CPE-based generation is enabled."""
@@ -324,13 +347,12 @@ class AssetGenerator:
         """Generate a random IP address from a CIDR range."""
         try:
             network = ipaddress.IPv4Network(cidr_range, strict=False)
-            # Get all host addresses (excluding network and broadcast)
-            hosts = list(network.hosts())
-            if hosts:
-                return str(random.choice(hosts))
-            else:
-                # For /32 or very small networks, use the network address
-                return str(network.network_address)
+            # A host address (not the network or broadcast address), drawn by
+            # offset: listing a /8's 16.7 million hosts per asset was very slow.
+            if network.num_addresses > 2:
+                return str(network.network_address + random.randint(1, network.num_addresses - 2))
+            # For /31, /32 or very small networks, use the network address
+            return str(network.network_address)
         except (ipaddress.AddressValueError, ValueError):
             # Fallback to default range if CIDR parsing fails
             return f"192.168.{random.randint(1,255)}.{random.randint(1,255)}"
@@ -595,6 +617,9 @@ class AssetGenerator:
                 - local_firewall_active: Boolean for firewall status
                 - location: Asset location
         """
+        if self.inventory_model is not None:
+            return self._generate_realistic_asset()
+
         # Select asset type based on realistic distribution weights
         asset_types = list(self.asset_type_distribution.keys())
         weights = list(self.asset_type_distribution.values())
@@ -642,6 +667,75 @@ class AssetGenerator:
             "installed_software": installed_software
         }
         return asset
+
+    def network_zone(self, asset_type: str, location: str, internet_exposed: bool) -> str:
+        """Zone an attacker holding a foothold can move within (catalog ``zones``).
+
+        Classified assets form an isolated enclave; an internet-facing asset of
+        a DMZ type sits in the DMZ, which opens nothing else; every other asset,
+        including internet-facing VPN, mail and identity servers, is in the
+        corporate zone.
+        """
+        zones = self.inventory_model.catalog.zones
+        if location in zones.get('enclave_locations', []):
+            return 'enclave'
+        if internet_exposed and asset_type in zones.get('dmz_types', []):
+            return 'dmz'
+        return 'corporate'
+
+    def _generate_realistic_asset(self) -> Dict[str, Any]:
+        """One asset under realistic_inventory: role-correct OS and software,
+        a patch level from the platform's remediation curve, and a network zone.
+        Every draw comes from the seeded module generator, uuids included."""
+        model = self.inventory_model
+        asset_types = list(self.asset_type_distribution.keys())
+        weights = list(self.asset_type_distribution.values())
+        asset_type = random.choices(asset_types, weights=weights, k=1)[0]
+        valid_locations = self.asset_location_mapping.get(asset_type, self.locations)
+        valid_ports = self.asset_port_mapping.get(asset_type, self.common_ports)
+        location = random.choice(valid_locations)
+
+        family = model.choose_family(asset_type, self.os_distribution_by_asset.get(asset_type, {}), random)
+        os_entry = model.choose_os(asset_type, family, random)
+        lifecycle_stage = self.select_lifecycle_stage()
+        is_internet_exposed = self.draw_internet_exposure(asset_type, location)
+        num_ports = min(random.randint(2, 4), len(valid_ports))
+        open_ports = random.sample(valid_ports, num_ports)
+
+        products = model.choose_software(asset_type, os_entry, random)
+        patched = model.draw_patch_date(os_entry, random)
+        _, software, os_fields = model.build_profile(os_entry, products, patched, random)
+
+        zone = self.network_zone(asset_type, location, is_internet_exposed)
+        org = self.realistic.get('organization', 'example')
+        domain = f"{zone}.{org}.local" if os_entry.family == 'Windows' and zone != 'dmz' else None
+        os_cpe = os_fields['os_cpe'].split(':')
+        os_version = f"{os_cpe[4].replace('_', ' ').title()} {os_cpe[5]}".replace('\\', '')
+
+        asset_uuid = str(uuid.UUID(int=random.getrandbits(128), version=4))
+        return {
+            "uuid": asset_uuid,
+            "domain_name": domain,
+            "network_zone": zone,
+            "hostname": f"{location.lower().replace(' ', '-')}-{asset_type.lower().replace(' ', '-')}-{random.randint(1000,9999)}",
+            "user_accounts": self.generate_user_accounts(),
+            "privileged_user_accounts": self.generate_user_accounts(is_privileged=True),
+            "type": asset_type,
+            "os_family": os_entry.family,
+            "os_version": os_version,
+            **os_fields,
+            "patched_through": patched.isoformat(),
+            "lifecycle_stage": lifecycle_stage,
+            "internet_exposed": is_internet_exposed,
+            "public_ip": self.select_public_ip(location) if is_internet_exposed else None,
+            "internal_ip": self.select_internal_ip(asset_type),
+            "open_ports": open_ports,
+            "endpoint_security_installed": self.supports_endpoint_security(asset_type) and random.random() < self.get_endpoint_security_probability(),
+            "local_firewall_active": self.supports_local_firewall(asset_type) and random.random() < self.get_local_firewall_probability(),
+            "location": location,
+            "cloud_provider": self.select_cloud_provider() if location == "Cloud" else None,
+            "installed_software": software,
+        }
 
     def generate_assets(self, count: int, output_file: str = "", output_format: str = "json") -> List[Dict[str, Any]]:
         """

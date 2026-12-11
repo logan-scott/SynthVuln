@@ -213,3 +213,6 @@ data/inputs/*.sql
 
 test_*
 old/*
+# Raw NVD yearly feeds (re-downloadable; the committed slice records their hashes)
+data/inputs/nvd_feeds/
+data/inputs/cvelist/
