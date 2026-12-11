@@ -19,8 +19,10 @@ Used when a scenario config has a ``realistic_inventory`` block. Three pieces:
   satisfied by the asset's CPEs: a vulnerable entry matches an installed
   product (version range, or edition and publication date) and every platform
   entry the configuration requires ("running on Windows", a vendor's hardware)
-  matches the asset. A finding is every such CVE published by the snapshot,
-  each reported with the scanner's detection probability.
+  matches the asset. A finding is every such CVE published before the
+  snapshot date (a scan that day sees CVEs published up to the day before;
+  that day's EPSS release scores the same set), each reported with the
+  scanner's detection probability.
 
 All randomness comes from the caller's ``random.Random``, so an inventory is a
 function of its seed.
@@ -455,8 +457,8 @@ def config_matches(cfg: dict, prof: AssetProfile, keys, pub: date) -> Installed 
 
 
 def match_asset(prof: AssetProfile, nvd: NvdSlice, snapshot: date) -> dict[str, Installed]:
-    """CVE id -> the installed item it applies through, for every CVE published by
-    ``snapshot`` whose NVD configuration the asset satisfies."""
+    """CVE id -> the installed item it applies through, for every CVE published
+    before ``snapshot`` whose NVD configuration the asset satisfies."""
     keys = prof.by_key()
     seen: set[tuple[int, int]] = set()
     out: dict[str, Installed] = {}
@@ -466,7 +468,7 @@ def match_asset(prof: AssetProfile, nvd: NvdSlice, snapshot: date) -> dict[str, 
                 continue
             seen.add((ri, ci))
             r = nvd.records[ri]
-            if r.pub > snapshot or r.id in out:
+            if r.pub >= snapshot or r.id in out:
                 continue
             it = config_matches(r.conf[ci], prof, keys, r.pub)
             if it is not None:

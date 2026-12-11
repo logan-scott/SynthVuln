@@ -456,7 +456,7 @@ software_count_ranges:
 # asset patched through a date drawn from the remediation curve measured for
 # its platform, network zones, and findings that are every CVE whose NVD
 # configuration the asset's software satisfies at that patch level, published
-# by snapshot_date. OS families a role cannot run (Windows on a VPN gateway,
+# before snapshot_date. OS families a role cannot run (Windows on a VPN gateway,
 # say) are dropped from os_distribution_by_asset and the rest renormalized.
 # Build with utils/build_scenarios.py.
 realistic_inventory:

@@ -2,7 +2,7 @@
 
 Under ``realistic_inventory`` an asset's findings are complete: every CVE whose
 NVD configuration the asset's installed software satisfies at its patch level
-(``inventory_model.match_asset``), published by the snapshot date. A scanner
+(``inventory_model.match_asset``), published before the snapshot date. A scanner
 misses each with probability ``1 - detection_probability`` and adds false
 positives at ``false_positive_rate`` of what it reports, drawn from the CVEs of
 the asset's own products that do not apply to it (a fixed flaw reported as
@@ -75,7 +75,7 @@ def generate_findings(assets: list[dict], model: InventoryModel, rng, detection_
         for k, items in keys.items():
             for ri, _ in nvd.index.get(k, ()):
                 r = nvd.records[ri]
-                if r.pub <= snapshot and r.id not in hits and r.id not in pool:
+                if r.pub < snapshot and r.id not in hits and r.id not in pool:
                     pool[r.id] = items[0]
         ids = sorted(pool)
         for cve_id in rng.sample(ids, min(n_fp, len(ids))):

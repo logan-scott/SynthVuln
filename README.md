@@ -189,8 +189,8 @@ measured data rather than random draws:
   that date; where NVD names only an edition, the asset carries every CVE for
   the edition published after that date. Patches stop at end of support.
 - **Findings.** Every CVE whose NVD configuration the asset satisfies,
-  including platform conditions such as "running on Windows", published by the
-  snapshot date. The scanner misses each with the scenario's detection
+  including platform conditions such as "running on Windows", published before
+  the snapshot date. The scanner misses each with the scenario's detection
   probability and reports false positives at its false-positive rate.
 - **Network zones.** Classified assets form an isolated enclave; an
   internet-facing web, application or DNS server sits in a DMZ; everything
