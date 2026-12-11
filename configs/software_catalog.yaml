@@ -1,0 +1,310 @@
+# Software catalog for realistic inventories (realistic_inventory mode).
+#
+# Every operating system and product here is named by its NVD CPE vendor and
+# product, so installed software can be matched to NVD's CVE configurations.
+# Weights cite their source; a weight marked "assumption" has no published
+# measurement behind it and is a documented modelling choice.
+#
+# Sources
+#   [P2P5]  Cyentia Institute and Kenna Security, "Prioritization to
+#           Prediction, Vol. 5: In Search of Assets at Risk", 2020, Figures 15
+#           and 23 (remediation half-life and one-year survival by platform,
+#           over 9 million assets at nearly 450 organizations).
+#           https://www.cyentia.com/publication/prioritization-to-prediction-vol-5/
+#   [SC-WIN] StatCounter Global Stats, desktop Windows version market share,
+#           United States, November 2026.
+#           https://gs.statcounter.com/windows-version-market-share/desktop/united-states-of-america
+#   [SC-BR] StatCounter Global Stats, desktop browser market share, United
+#           States, November 2026.
+#           https://gs.statcounter.com/browser-market-share/desktop/united-states-of-america
+#   [LS]    Lansweeper fleet data: Windows Server 2016 holds 20.3% of the servers
+#           it monitors (The Register, 2 March 2026); 6.72% of Windows Server
+#           installations are unsupported (Lansweeper, Windows Server
+#           end-of-life page). End-of-support dates from the same page.
+#           https://www.theregister.com/2026/03/02/windows_11_market_share/
+#           https://www.lansweeper.com/eol/windows-server-end-of-life/
+#   [W3-OS] W3Techs, Linux subcategories, December 2026 (share of Linux
+#           websites: Ubuntu 15.2%, Debian 5.0%, CentOS 0.9%, AlmaLinux 0.3%,
+#           Rocky 0.2%, Red Hat 0.1%, SuSE <0.1%).
+#           https://w3techs.com/technologies/details/os-linux
+#   [W3-WS] W3Techs, web servers, December 2026 (Nginx 29.3%, Apache 19.9%).
+#           https://w3techs.com/technologies/overview/web_server
+
+# ---------------------------------------------------------------------------
+# Patch lag: how far behind its updates each asset is at the snapshot.
+# One last-patch date per asset, snapshot minus a Weibull-distributed lag fitted
+# to [P2P5]'s remediation curve for the asset's platform: the share of a
+# platform's vulnerabilities still open t days after they appear equals the
+# share of assets whose lag exceeds t. Fitted to the half-life and the share
+# still open after one year (Figure 15); appliances' curve reaches 50% at one
+# year, so their shape is set to 1 (exponential with the measured half-life).
+# ---------------------------------------------------------------------------
+patch_lag:
+  windows:    {half_life_days: 36,  remaining_at_365: 0.16}   # [P2P5] Microsoft platforms
+  macos:      {half_life_days: 70,  remaining_at_365: 0.14}   # [P2P5] Mac OS X
+  linux_unix: {half_life_days: 254, remaining_at_365: 0.37}   # [P2P5] Linux/Unix
+  appliance:  {half_life_days: 369, shape: 1.0}               # [P2P5] appliances/devices
+  mobile:     {half_life_days: 70,  remaining_at_365: 0.14}   # assumption: no [P2P5] figure; Apple-like
+
+# ---------------------------------------------------------------------------
+# Operating systems. class: client, server, appliance, hypervisor, mobile,
+# mainframe. mode: range (NVD gives version ranges; the installed version is
+# the newest fixed version released by the asset's last-patch date) or edition
+# (NVD names the edition only; the asset carries every CVE for its edition
+# published after its last-patch date). eol: end of vendor support; no patches
+# after it.
+# ---------------------------------------------------------------------------
+operating_systems:
+  # Windows clients [SC-WIN]: Win11 85.95, Win10 13.56, Win7 0.29, XP 0.09,
+  # Win8.1 0.09 (Vista 0.02 left out). Win11 split evenly between the two
+  # releases in general support at the snapshot (assumption).
+  win11_25h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_11_25h2", target_hw: x64, mode: range, platform: windows, weight: 42.975}
+  win11_24h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_11_24h2", target_hw: x64, mode: range, platform: windows, weight: 42.975}
+  win10_22h2:  {family: Windows, class: client, cpe: "o:microsoft:windows_10_22h2", target_hw: x64, mode: range, platform: windows, weight: 13.56}
+  win7_sp1:    {family: Windows, class: client, cpe: "o:microsoft:windows_7", version: "-", update: sp1, target_hw: x64, mode: edition, platform: windows, eol: 2020-01-14, weight: 0.29}
+  win81:       {family: Windows, class: client, cpe: "o:microsoft:windows_8.1", version: "-", target_hw: x64, mode: edition, platform: windows, eol: 2023-01-10, weight: 0.09}
+  winxp_sp3:   {family: Windows, class: client, cpe: "o:microsoft:windows_xp", version: "-", update: sp3, mode: edition, platform: windows, eol: 2014-04-08, weight: 0.09}
+  # Windows servers [LS]: Server 2016 20.3%; unsupported 6.72%, split evenly
+  # between 2012 R2 (ESU ended 2026-10-13) and 2008 R2 (assumption); the rest
+  # split evenly across 2019, 2022 and 2025 (assumption).
+  ws2025:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2025", target_hw: x64, mode: range, platform: windows, weight: 24.327}
+  ws2022:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2022", target_hw: x64, mode: range, platform: windows, weight: 24.327}
+  ws2019:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2019", target_hw: x64, mode: range, platform: windows, weight: 24.326}
+  ws2016:      {family: Windows, class: server, cpe: "o:microsoft:windows_server_2016", target_hw: x64, mode: range, platform: windows, eol: 2027-01-12, weight: 20.3}
+  ws2012r2:    {family: Windows, class: server, cpe: "o:microsoft:windows_server_2012", version: r2, target_hw: x64, mode: edition, platform: windows, eol: 2026-10-13, weight: 3.36}
+  ws2008r2:    {family: Windows, class: server, cpe: "o:microsoft:windows_server_2008", version: r2, update: sp1, target_hw: x64, mode: edition, platform: windows, eol: 2023-01-10, weight: 3.36}
+  # Linux [W3-OS], servers and clients alike. Releases within a distribution
+  # weighted evenly (assumption). AlmaLinux and Rocky carry RHEL's packages and
+  # are matched as RHEL 9; CentOS 7 as RHEL 7.
+  ubuntu2404:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "24.04", sw_edition: lts, mode: edition, platform: linux, weight: 5.067}
+  ubuntu2204:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "22.04", sw_edition: lts, mode: edition, platform: linux, weight: 5.067}
+  ubuntu2004:  {family: Linux, class: [server, client], cpe: "o:canonical:ubuntu_linux", version: "20.04", sw_edition: lts, mode: edition, platform: linux, weight: 5.066}
+  debian13:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "13.0", mode: edition, platform: linux, weight: 1.667}
+  debian12:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "12.0", mode: edition, platform: linux, weight: 1.667}
+  debian11:    {family: Linux, class: [server, client], cpe: "o:debian:debian_linux", version: "11.0", mode: edition, platform: linux, eol: 2026-08-31, weight: 1.666}
+  centos7:     {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "7.0", mode: edition, platform: linux, eol: 2024-06-30, weight: 0.9}
+  rhel9:       {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "9.0", mode: edition, platform: linux, weight: 0.4}
+  rhel8:       {family: Linux, class: [server, client], cpe: "o:redhat:enterprise_linux", version: "8.0", mode: edition, platform: linux, weight: 0.2}
+  sles15:      {family: Linux, class: [server, client], cpe: "o:suse:linux_enterprise_server", version: "15", mode: edition, platform: linux, weight: 0.05}
+  # macOS clients: releases in support at the snapshot, weighted evenly (assumption).
+  macos26:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "26", mode: range, platform: macos, weight: 1}
+  macos15:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "15", mode: range, platform: macos, weight: 1}
+  macos14:     {family: macOS, class: client, cpe: "o:apple:macos", branch: "14", mode: range, platform: macos, weight: 1}
+  # Unix servers (assumption: evenly weighted).
+  aix73:       {family: Unix, class: server, cpe: "o:ibm:aix", branch: "7.3", mode: range, platform: unix, weight: 1}
+  aix72:       {family: Unix, class: server, cpe: "o:ibm:aix", branch: "7.2", mode: range, platform: unix, weight: 1}
+  solaris114:  {family: Unix, class: server, cpe: "o:oracle:solaris", version: "11.4", mode: edition, platform: unix, weight: 1}
+  # Hypervisors (VMware ESXi; releases evenly weighted, assumption).
+  esxi80:      {family: Virtualization, class: hypervisor, cpe: "o:vmware:esxi", version: "8.0", mode: edition, platform: appliance, weight: 1}
+  esxi70:      {family: Virtualization, class: hypervisor, cpe: "o:vmware:esxi", version: "7.0", mode: edition, platform: appliance, eol: 2025-10-02, weight: 1}
+  # Mainframe.
+  zos:         {family: Legacy, class: mainframe, cpe: "o:ibm:z\\/os", version: "*", mode: edition, platform: unix, weight: 1}
+  # Mobile (iOS and Android evenly weighted, assumption).
+  ios26:       {family: Mobile, class: mobile, cpe: "o:apple:iphone_os", branch: "26", mode: range, platform: iphone_os, weight: 1}
+  ios18:       {family: Mobile, class: mobile, cpe: "o:apple:iphone_os", branch: "18", mode: range, platform: iphone_os, weight: 1}
+  android16:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "16.0", mode: edition, platform: android, weight: 0.667}
+  android15:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "15.0", mode: edition, platform: android, weight: 0.667}
+  android14:   {family: Mobile, class: mobile, cpe: "o:google:android", version: "14.0", mode: edition, platform: android, weight: 0.666}
+  # Network appliances. Which vendor a role uses is set per role below; no
+  # published measurement gives installed-base shares, so vendors are weighted
+  # evenly (assumption). Release branches are drawn from those NVD shows active
+  # in the two years before the asset's last patch.
+  fortios:     {family: Network, class: appliance, cpe: "o:fortinet:fortios", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  panos:       {family: Network, class: appliance, cpe: "o:paloaltonetworks:pan-os", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  cisco_asa:   {family: Network, class: appliance, cpe: "a:cisco:adaptive_security_appliance_software", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  ivanti_cs:   {family: Network, class: appliance, cpe: "a:ivanti:connect_secure", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  sonicos:     {family: Network, class: appliance, cpe: "o:sonicwall:sonicos", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  netscaler_gw: {family: Network, class: appliance, cpe: "a:citrix:netscaler_gateway", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  netscaler_adc: {family: Network, class: appliance, cpe: "a:citrix:netscaler_application_delivery_controller", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  pfsense:     {family: Network, class: appliance, cpe: "a:netgate:pfsense", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  junos:       {family: Network, class: appliance, cpe: "o:juniper:junos", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  ios_xe:      {family: Network, class: appliance, cpe: "o:cisco:ios_xe", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  arista_eos:  {family: Network, class: appliance, cpe: "o:arista:eos", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+  bigip_ltm:   {family: Network, class: appliance, cpe: "a:f5:big-ip_local_traffic_manager", branch_depth: 2, mode: range, platform: appliance, weight: 1}
+
+# ---------------------------------------------------------------------------
+# Applications. branch_depth: leading version components that name a release
+# line (0 = a single line); each asset runs one line.
+# ---------------------------------------------------------------------------
+products:
+  m365_apps:     {cpe: "a:microsoft:365_apps", version: "-", sw_edition: enterprise, target_hw: x64, mode: edition}
+  office_2024:   {cpe: "a:microsoft:office_2024", version: "-", sw_edition: ltsc, target_hw: x64, mode: edition}
+  office_2021:   {cpe: "a:microsoft:office_2021", version: "-", sw_edition: ltsc, target_hw: x64, mode: edition}
+  edge:          {cpe: "a:microsoft:edge_chromium", branch_depth: 0, mode: range}
+  chrome:        {cpe: "a:google:chrome", branch_depth: 0, mode: range}
+  firefox:       {cpe: "a:mozilla:firefox", branch_depth: 0, mode: range}
+  acrobat_reader: {cpe: "a:adobe:acrobat_reader_dc", sw_edition: continuous, branch_depth: 0, mode: range}
+  zoom:          {cpe: "a:zoom:workplace_desktop", branch_depth: 0, mode: range}
+  sevenzip:      {cpe: "a:7-zip:7-zip", branch_depth: 0, mode: range}
+  openssh:       {cpe: "a:openbsd:openssh", branch_depth: 0, mode: range}
+  openssl:       {cpe: "a:openssl:openssl", branch_depth: 2, mode: range}
+  apache_httpd:  {cpe: "a:apache:http_server", branch_depth: 2, mode: range}
+  nginx:         {cpe: "a:f5:nginx", branch_depth: 2, mode: range}
+  tomcat:        {cpe: "a:apache:tomcat", branch_depth: 2, mode: range}
+  jboss_eap:     {cpe: "a:redhat:jboss_enterprise_application_platform", version: "*", mode: edition}
+  weblogic:      {cpe: "a:oracle:weblogic_server", branch_depth: 2, mode: range}
+  websphere:     {cpe: "a:ibm:websphere_application_server", branch_depth: 2, mode: range}
+  sql_server_2022: {cpe: "a:microsoft:sql_server_2022", target_hw: x64, branch_depth: 0, mode: range}
+  sql_server_2019: {cpe: "a:microsoft:sql_server_2019", target_hw: x64, branch_depth: 0, mode: range}
+  mysql:         {cpe: "a:oracle:mysql", branch_depth: 2, mode: range}
+  postgresql:    {cpe: "a:postgresql:postgresql", branch_depth: 1, mode: range}
+  mariadb:       {cpe: "a:mariadb:mariadb", branch_depth: 2, mode: range}
+  mongodb:       {cpe: "a:mongodb:mongodb", branch_depth: 2, mode: range}
+  oracle_db:     {cpe: "a:oracle:database_server", branch_depth: 1, mode: range}
+  exchange_se:   {cpe: "a:microsoft:exchange_server_subscription_edition", branch_depth: 0, mode: range}
+  exchange_2019: {cpe: "a:microsoft:exchange_server", version: "2019", mode: edition, eol: 2025-10-14}
+  postfix:       {cpe: "a:postfix:postfix", branch_depth: 2, mode: range}
+  exim:          {cpe: "a:exim:exim", branch_depth: 0, mode: range}
+  bind:          {cpe: "a:isc:bind", branch_depth: 2, mode: range}
+  samba:         {cpe: "a:samba:samba", branch_depth: 2, mode: range}
+  cups:          {cpe: "a:openprinting:cups", branch_depth: 0, mode: range}
+  squid:         {cpe: "a:squid-cache:squid", branch_depth: 1, mode: range}
+  haproxy:       {cpe: "a:haproxy:haproxy", branch_depth: 2, mode: range}
+  keycloak:      {cpe: "a:redhat:keycloak", branch_depth: 1, mode: range}
+  openldap:      {cpe: "a:openldap:openldap", branch_depth: 2, mode: range}
+  kubernetes:    {cpe: "a:kubernetes:kubernetes", branch_depth: 2, mode: range}
+
+# ---------------------------------------------------------------------------
+# Roles: which OS families an asset type may run (the scenario's
+# os_distribution_by_asset weights are kept for these families and
+# renormalized), which OS class it draws from, and which software it runs.
+# Software items are either {product, p} (installed with probability p) or
+# {one_of: {product: weight, ...}, p} (one product from the list, with
+# probability p). Client software probabilities: Edge ships with Windows;
+# Chrome and Firefox follow [SC-BR] (Chrome 63.46 and Firefox 4.55+3.96 of the
+# 84.57 share held by Windows browsers); the rest are assumptions.
+# ---------------------------------------------------------------------------
+client_software:
+  Windows:
+    - {one_of: {m365_apps: 0.7, office_2024: 0.15, office_2021: 0.15}, p: 1.0}   # assumption
+    - {product: edge, p: 1.0}
+    - {product: chrome, p: 0.75}            # [SC-BR]
+    - {product: firefox, p: 0.10}           # [SC-BR]
+    - {product: acrobat_reader, p: 0.5}     # assumption
+    - {product: zoom, p: 0.25}              # assumption
+    - {product: sevenzip, p: 0.25}          # assumption
+  macOS:
+    - {product: chrome, p: 0.75}            # [SC-BR]
+    - {product: firefox, p: 0.10}           # [SC-BR]
+    - {product: zoom, p: 0.25}              # assumption
+  Linux:
+    - {product: firefox, p: 0.5}            # assumption (distribution default browser)
+    - {product: chrome, p: 0.5}             # assumption
+    - {product: openssh, p: 1.0}
+    - {product: openssl, p: 1.0}
+
+server_baseline:
+  Linux:
+    - {product: openssh, p: 1.0}
+    - {product: openssl, p: 1.0}
+  Unix:
+    - {product: openssh, p: 1.0}
+    - {product: openssl, p: 1.0}
+
+roles:
+  Desktop:            {families: [Windows, Linux, macOS], class: client}
+  Laptop:             {families: [Windows, Linux, macOS], class: client}
+  Workstation:        {families: [Windows, Linux, macOS], class: client}
+  Server:             {families: [Windows, Linux, Unix], class: server}
+  Virtual machine:    {families: [Windows, Linux], class: server}
+  Webserver:
+    families: [Windows, Linux]
+    class: server
+    software:
+      Linux: [{one_of: {nginx: 29.3, apache_httpd: 19.9}, p: 1.0}]   # [W3-WS]; Windows serves with the OS's IIS
+  Application server:
+    families: [Windows, Linux, Unix]
+    class: server
+    software:
+      Linux: [{one_of: {tomcat: 1, jboss_eap: 1, weblogic: 1, websphere: 1}, p: 1.0}]   # assumption
+      Unix:  [{one_of: {weblogic: 1, websphere: 1}, p: 1.0}]                            # assumption
+  Database server:
+    families: [Windows, Linux, Unix]
+    class: server
+    software:
+      Windows: [{one_of: {sql_server_2022: 1, sql_server_2019: 1}, p: 1.0}]                       # assumption
+      Linux:   [{one_of: {mysql: 1, postgresql: 1, mariadb: 1, oracle_db: 1, mongodb: 1}, p: 1.0}]  # assumption
+      Unix:    [{one_of: {oracle_db: 1}, p: 1.0}]
+  Mail server:
+    families: [Windows, Linux]
+    class: server
+    software:
+      Windows: [{one_of: {exchange_se: 1, exchange_2019: 1}, p: 1.0}]   # assumption
+      Linux:   [{one_of: {postfix: 1, exim: 1}, p: 1.0}]                # assumption
+  DNS server:
+    families: [Windows, Linux]
+    class: server
+    software:
+      Linux: [{product: bind, p: 1.0}]       # Windows serves DNS from the OS
+  DHCP server:        {families: [Windows, Linux], class: server}
+  Identity server:
+    families: [Windows, Linux]
+    class: server
+    software:
+      Linux: [{one_of: {keycloak: 1, openldap: 1}, p: 1.0}]   # assumption; Windows runs Active Directory in the OS
+  File server:
+    families: [Windows, Linux, Unix]
+    class: server
+    software:
+      Linux: [{product: samba, p: 1.0}]
+  Storage server:
+    families: [Windows, Linux, Unix]
+    class: server
+    software:
+      Linux: [{product: samba, p: 1.0}]
+  Print server:
+    families: [Windows, Linux]
+    class: server
+    software:
+      Linux: [{product: cups, p: 1.0}]
+  Terminal server:    {families: [Windows, Linux, Unix], class: server}
+  Virtualization server: {families: [Windows, Linux, Virtualization], class: server}
+  Proxy server:
+    families: [Windows, Linux]
+    class: server
+    software:
+      Linux: [{product: squid, p: 1.0}]
+  Load balancer:
+    families: [Network, Linux]
+    class: server
+    appliances: [bigip_ltm, netscaler_adc]
+    software:
+      Linux: [{one_of: {haproxy: 1, nginx: 1}, p: 1.0}]   # assumption
+  VPN server:
+    families: [Network]
+    appliances: [fortios, panos, cisco_asa, ivanti_cs, sonicos, netscaler_gw]
+  Firewall:
+    families: [Network, Linux]
+    class: server
+    appliances: [fortios, panos, cisco_asa, sonicos, pfsense, junos]
+  Router:
+    families: [Network]
+    appliances: [ios_xe, junos]
+  Switch:
+    families: [Network]
+    appliances: [ios_xe, junos, arista_eos]
+  Mainframe:          {families: [Legacy], class: mainframe}
+  Mobile device:      {families: [Mobile], class: mobile}
+  Container:          {families: [Linux], class: server}
+  Kubernetes cluster:
+    families: [Linux]
+    class: server
+    software:
+      Linux: [{product: kubernetes, p: 1.0}]
+  Serverless:         {families: [Linux], class: server}
+
+# OS families a scenario may name that map onto catalog families.
+family_aliases:
+  Embedded: Network
+  Container: Linux
+
+# ---------------------------------------------------------------------------
+# Network zones: where a foothold lets an attacker move. Classified assets form
+# an isolated enclave; an internet-facing asset of a dmz_type sits in a DMZ
+# that opens nothing else; every other asset (including internet-facing VPN,
+# mail and identity servers, which bridge into it) is in the corporate zone.
+# ---------------------------------------------------------------------------
+zones:
+  enclave_locations: [Classified]
+  dmz_types: [Webserver, Application server, DNS server, Proxy server, Load balancer,
+              Server, Virtual machine, Container, Kubernetes cluster, Serverless]
