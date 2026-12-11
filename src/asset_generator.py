@@ -324,13 +324,12 @@ class AssetGenerator:
         """Generate a random IP address from a CIDR range."""
         try:
             network = ipaddress.IPv4Network(cidr_range, strict=False)
-            # Get all host addresses (excluding network and broadcast)
-            hosts = list(network.hosts())
-            if hosts:
-                return str(random.choice(hosts))
-            else:
-                # For /32 or very small networks, use the network address
-                return str(network.network_address)
+            # A host address (not the network or broadcast address), drawn by
+            # offset: listing a /8's 16.7 million hosts per asset was very slow.
+            if network.num_addresses > 2:
+                return str(network.network_address + random.randint(1, network.num_addresses - 2))
+            # For /31, /32 or very small networks, use the network address
+            return str(network.network_address)
         except (ipaddress.AddressValueError, ValueError):
             # Fallback to default range if CIDR parsing fails
             return f"192.168.{random.randint(1,255)}.{random.randint(1,255)}"
